@@ -84,7 +84,24 @@ $('mailCancel').onclick=()=>{$('mailDialog').close();$('mailText').value='';$('m
 let editingWorkspace=null,profile=state.session?state.profileCache||null:null,workspaceList=[],activeWorkspace=null,sharedTasks=[],sharedMembers=[],workspaceError='',avatarDraft='🙂';
 async function workspaceRPC(action,data={}){const a=state.session;if(!a)throw Error('Sign in first');return request(a.base,a.key,'/rest/v1/rpc/rd_workspace',{p_action:action,p_data:data},a.access);}
 async function loadWorkspaceData(){if(!state.session)return;const overview=await workspaceRPC('overview');if(!overview?.profile||!Array.isArray(overview.workspaces))throw Error('Invalid workspace response');profile=overview.profile;state.profileCache=profile;try{persist();}catch{}workspaceList=overview.workspaces;workspaceError='';if(activeWorkspace&&!workspaceList.some(w=>w.id===activeWorkspace&&w.accepted)){activeWorkspace=null;sharedTasks=[];sharedMembers=[];editing=null;viewingID=null;for(const id of ['editor','detailsDialog','mailDialog'])if($(id).open)$(id).close();view='today';todayFilter='today';notify('Workspace access ended. Returned to Personal.');}if(activeWorkspace){const data=await workspaceRPC('read',{workspace:activeWorkspace});sharedTasks=data.tasks;sharedMembers=data.members;}}
-async function workspaceOperation(action,data={},after=null){if(!state.session||busy){notify('Sync in progress or not signed in. Try again.');return false;}busy=true;renderStatus();try{if(state.session.expires-Date.now()<90000)await refresh();const result=await workspaceRPC(action,data);if(after)after(result);await loadWorkspaceData();render();return true;}catch(e){workspaceError=e.message;notify(e.message);return false;}finally{busy=false;renderStatus();}}
+let workspacePending=false;
+function workspaceFeedback(message){const el=$('workspaceFeedback');el.textContent=message;el.hidden=!message;if(!$('accountDialog').open&&message)notify(message);}
+async function workspaceOperation(action,data={},after=null){
+ if(workspacePending)return false;
+ const binding=state.binding;if(!state.session){workspaceFeedback('Connect your account first.');return false;}
+ workspacePending=true;let locked=false;const controls=['createWorkspace','saveProfile','inviteMember','saveSharedCategories'];for(const id of controls)$(id).disabled=true;
+ workspaceFeedback('Contacting Supabase…');
+ try{
+  const deadline=Date.now()+35000;while(busy){if(Date.now()>=deadline)throw Error('Sync is taking too long. Try again when it finishes.');await new Promise(resolve=>setTimeout(resolve,150));if(!state.session||state.binding!==binding)throw Error('Account changed. Reopen Profile & workspaces.');}
+  if(!state.session||state.binding!==binding)throw Error('Account changed. Reopen Profile & workspaces.');
+  busy=true;locked=true;renderStatus();if(state.session.expires-Date.now()<90000)await refresh();
+  const result=await workspaceRPC(action,data);if(after)after(result);
+  try{await loadWorkspaceData();render();workspaceFeedback(action==='create'?'Workspace created. Tap Open to enter it.':'Saved.');}
+  catch(e){workspaceFeedback('Change saved, but refreshing the workspace list failed: '+e.message+'. Use Sync now before trying again.');}
+  return true;
+ }catch(e){workspaceError=e.message;workspaceFeedback('Could not complete '+action+': '+e.message);return false;}
+ finally{if(locked)busy=false;workspacePending=false;for(const id of controls)$(id).disabled=false;renderStatus();}
+}
 async function saveShared(r){const id=activeWorkspace;const old=sharedTasks.find(t=>t.id===r.id);const expected=old ? r.updated_at : null;const ok=await workspaceOperation('save',{workspace:id,record:r,expected});if(!ok)return false;render();return true;}
 function avatarNode(value){if(/^data:image\/(jpeg|png|webp);base64,/.test(value||'')){const img=node('img','avatarPic');img.src=value;img.alt='Profile photo';return img;}return node('span','avatarDoodle',value||'🙂');}
 function renderAccount(){const b=$('accountButton');b.hidden=!state.session;b.replaceChildren();if(!state.session)return;b.append(avatarNode(profile?.avatar),node('span','accountName',profile?.name||state.session.email.split('@')[0]),node('span','accountWorkspace',workspaceList.find(w=>w.id===activeWorkspace)?.name||'Personal'),'⌄');}
