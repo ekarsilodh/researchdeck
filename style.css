@@ -21,3 +21,5 @@
 }
 
 .accountButton{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 18px}.accountName{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.accountWorkspace{margin-left:auto;color:var(--mint);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.avatarPic,.avatarDoodle{width:34px;height:34px;border-radius:50%;object-fit:cover;display:inline-grid;place-items:center;background:var(--line);flex-shrink:0}.avatarDoodle{font-size:22px}.avatarChoices{display:flex;flex-wrap:wrap;gap:6px}.workspaceChoice{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.workspaceChoice strong,.workspaceChoice span{flex:1;min-width:90px}#avatarPreview .avatarPic,#avatarPreview .avatarDoodle{width:72px;height:72px;font-size:42px}#detailsDialog{margin:auto;width:min(calc(100% - 32px),540px);max-height:calc(100dvh - 60px);border-radius:20px}#accountDialog .fields{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+
+.statsScope{margin:0 0 8px}.listHead{flex-wrap:wrap}.resetFilter{font-size:12px;padding:6px 10px;min-height:36px;color:var(--accent,#24d5c4)}
